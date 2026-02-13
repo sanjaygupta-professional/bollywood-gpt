@@ -1,0 +1,1402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bollywood GPT — A $0 Journey into AI</title>
+<meta name="description" content="A DBA student builds a GPT from scratch on a free cloud server. The story of training a language model on Bollywood movie data with 0 dollars and pure curiosity.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════════════
+   DESIGN SYSTEM
+   ═══════════════════════════════════════════════════ */
+:root {
+  --bg-deep: #0b1120;
+  --bg-section: #0f172a;
+  --bg-card: rgba(255, 255, 255, 0.04);
+  --bg-card-hover: rgba(255, 255, 255, 0.07);
+  --gold: #f5a623;
+  --gold-dim: #c4841a;
+  --gold-glow: rgba(245, 166, 35, 0.15);
+  --text-primary: #f0f0f0;
+  --text-secondary: #8892a4;
+  --text-muted: #4a5568;
+  --accent-blue: #3b82f6;
+  --accent-green: #22c55e;
+  --accent-red: #ef4444;
+  --accent-purple: #a855f7;
+  --border: rgba(255, 255, 255, 0.08);
+  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html {
+  scroll-behavior: smooth;
+  font-size: 16px;
+}
+
+body {
+  font-family: var(--font-body);
+  background: var(--bg-deep);
+  color: var(--text-primary);
+  line-height: 1.7;
+  overflow-x: hidden;
+}
+
+/* ═══════════════════════════════════════════════════
+   LAYOUT
+   ═══════════════════════════════════════════════════ */
+section {
+  min-height: 100vh;
+  padding: 6rem 1.5rem;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.container {
+  max-width: 900px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+/* Section dividers */
+section:nth-child(even) { background: var(--bg-section); }
+section:nth-child(odd) { background: var(--bg-deep); }
+
+/* ═══════════════════════════════════════════════════
+   TYPOGRAPHY
+   ═══════════════════════════════════════════════════ */
+h1 {
+  font-size: clamp(2.5rem, 6vw, 4.5rem);
+  font-weight: 900;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+
+h2 {
+  font-size: clamp(1.8rem, 4vw, 2.8rem);
+  font-weight: 800;
+  line-height: 1.2;
+  margin-bottom: 1rem;
+  letter-spacing: -0.02em;
+}
+
+h3 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin-bottom: 0.75rem;
+  color: var(--gold);
+}
+
+p {
+  font-size: 1.1rem;
+  color: var(--text-secondary);
+  margin-bottom: 1.25rem;
+  max-width: 65ch;
+}
+
+.lead {
+  font-size: 1.3rem;
+  font-weight: 300;
+  color: var(--text-primary);
+  opacity: 0.85;
+}
+
+.section-label {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: var(--gold);
+  margin-bottom: 1.5rem;
+  padding: 0.35rem 1rem;
+  border: 1px solid var(--gold-dim);
+  border-radius: 100px;
+}
+
+.gold-text {
+  background: linear-gradient(135deg, #f5a623, #f7d070, #f5a623);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.highlight {
+  color: var(--gold);
+  font-weight: 600;
+}
+
+blockquote {
+  border-left: 3px solid var(--gold);
+  padding-left: 1.5rem;
+  margin: 2rem 0;
+  font-style: italic;
+  color: var(--text-primary);
+  opacity: 0.9;
+  font-size: 1.15rem;
+}
+
+/* ═══════════════════════════════════════════════════
+   CARDS & GLASS
+   ═══════════════════════════════════════════════════ */
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 2rem;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: background 0.3s ease;
+}
+
+.card:hover { background: var(--bg-card-hover); }
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1.25rem;
+  margin: 2rem 0;
+}
+
+.stat-card {
+  text-align: center;
+  padding: 2rem 1.5rem;
+}
+
+.stat-value {
+  font-size: 2.5rem;
+  font-weight: 900;
+  color: var(--gold);
+  line-height: 1;
+  margin-bottom: 0.5rem;
+}
+
+.stat-label {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+/* ═══════════════════════════════════════════════════
+   HERO SECTION
+   ═══════════════════════════════════════════════════ */
+.hero {
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.hero::before {
+  content: '';
+  position: absolute;
+  top: -50%;
+  left: -50%;
+  width: 200%;
+  height: 200%;
+  background: radial-gradient(ellipse at 50% 50%, var(--gold-glow) 0%, transparent 50%);
+  animation: hero-glow 8s ease-in-out infinite alternate;
+}
+
+@keyframes hero-glow {
+  0% { transform: translate(0, 0) scale(1); opacity: 0.4; }
+  100% { transform: translate(5%, -5%) scale(1.1); opacity: 0.7; }
+}
+
+.hero .container { position: relative; z-index: 1; }
+
+.hero-subtitle {
+  font-size: clamp(1rem, 2.5vw, 1.35rem);
+  font-weight: 300;
+  color: var(--text-secondary);
+  max-width: 600px;
+  margin: 1.5rem auto 2.5rem;
+  line-height: 1.8;
+}
+
+.hero-hook {
+  display: inline-block;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  border-top: 1px solid var(--border);
+  padding-top: 1.5rem;
+  margin-top: 1rem;
+  max-width: 500px;
+  font-style: italic;
+}
+
+/* ═══════════════════════════════════════════════════
+   COMPARISON TABLE
+   ═══════════════════════════════════════════════════ */
+.compare-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 2rem 0;
+  font-size: 0.95rem;
+}
+
+.compare-table th {
+  text-align: left;
+  padding: 1rem 1.25rem;
+  font-weight: 600;
+  color: var(--gold);
+  border-bottom: 2px solid var(--gold-dim);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.compare-table td {
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-secondary);
+}
+
+.compare-table tr:last-child td { border-bottom: none; }
+
+.compare-table .our-row td {
+  color: var(--gold);
+  font-weight: 600;
+  background: var(--gold-glow);
+}
+
+/* ═══════════════════════════════════════════════════
+   CODE BLOCKS
+   ═══════════════════════════════════════════════════ */
+.code-block {
+  background: #1a1b26;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.5rem;
+  overflow-x: auto;
+  margin: 1.5rem 0;
+  position: relative;
+}
+
+.code-block::before {
+  content: attr(data-lang);
+  position: absolute;
+  top: 0.75rem;
+  right: 1rem;
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.code-block code {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  line-height: 1.6;
+  color: #c0caf5;
+}
+
+.code-comment { color: #565f89; }
+.code-keyword { color: #bb9af7; }
+.code-string { color: #9ece6a; }
+.code-number { color: #ff9e64; }
+.code-function { color: #7aa2f7; }
+
+/* ═══════════════════════════════════════════════════
+   TIMELINE
+   ═══════════════════════════════════════════════════ */
+.timeline {
+  position: relative;
+  padding-left: 2.5rem;
+  margin: 2rem 0;
+}
+
+.timeline::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: linear-gradient(to bottom, var(--gold), var(--accent-blue), var(--accent-green));
+}
+
+.timeline-item {
+  position: relative;
+  margin-bottom: 2rem;
+  padding-left: 1rem;
+}
+
+.timeline-item::before {
+  content: '';
+  position: absolute;
+  left: -2.85rem;
+  top: 0.5rem;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--gold);
+  border: 2px solid var(--bg-deep);
+}
+
+.timeline-title {
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 0.25rem;
+}
+
+.timeline-desc {
+  font-size: 0.95rem;
+  color: var(--text-secondary);
+}
+
+/* ═══════════════════════════════════════════════════
+   TRAINING CHART (CSS-only)
+   ═══════════════════════════════════════════════════ */
+.chart-container {
+  margin: 2.5rem 0;
+}
+
+.chart-title {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-muted);
+  margin-bottom: 1rem;
+}
+
+.bar-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: 200px;
+  padding: 0 0 2rem;
+  border-bottom: 1px solid var(--border);
+  position: relative;
+}
+
+.bar {
+  flex: 1;
+  border-radius: 4px 4px 0 0;
+  position: relative;
+  min-width: 20px;
+  transition: height 0.8s ease;
+}
+
+.bar-label {
+  position: absolute;
+  bottom: -1.75rem;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.65rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.bar-value {
+  position: absolute;
+  top: -1.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+/* ═══════════════════════════════════════════════════
+   CHATBOT DEMO
+   ═══════════════════════════════════════════════════ */
+.chat-window {
+  background: #1a1b26;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+  margin: 2rem 0;
+}
+
+.chat-header {
+  background: rgba(255, 255, 255, 0.03);
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.chat-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent-green);
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+.chat-header-text {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.chat-body { padding: 1.5rem; }
+
+.chat-message {
+  margin-bottom: 1.25rem;
+  display: flex;
+  flex-direction: column;
+}
+
+.chat-prompt {
+  align-self: flex-end;
+  background: var(--accent-blue);
+  color: white;
+  padding: 0.75rem 1.25rem;
+  border-radius: 16px 16px 4px 16px;
+  font-size: 0.9rem;
+  max-width: 80%;
+  font-weight: 500;
+}
+
+.chat-response {
+  align-self: flex-start;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-primary);
+  padding: 0.75rem 1.25rem;
+  border-radius: 16px 16px 16px 4px;
+  font-size: 0.9rem;
+  max-width: 90%;
+  margin-top: 0.5rem;
+  font-family: var(--font-mono);
+  line-height: 1.5;
+}
+
+/* ═══════════════════════════════════════════════════
+   EVOLUTION SAMPLES
+   ═══════════════════════════════════════════════════ */
+.evolution-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
+  margin: 2rem 0;
+}
+
+.evo-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.5rem;
+}
+
+.evo-step {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  margin-bottom: 0.25rem;
+}
+
+.evo-quality {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-bottom: 0.75rem;
+}
+
+.evo-sample {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: #c0caf5;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* ═══════════════════════════════════════════════════
+   COST BREAKDOWN
+   ═══════════════════════════════════════════════════ */
+.cost-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.cost-row:last-child { border-bottom: none; }
+
+.cost-item { color: var(--text-secondary); font-size: 1rem; }
+
+.cost-price {
+  font-weight: 800;
+  font-size: 1.1rem;
+  color: var(--accent-green);
+}
+
+.cost-total {
+  font-size: 2rem;
+  font-weight: 900;
+  text-align: center;
+  padding: 1.5rem;
+  color: var(--accent-green);
+  border-top: 2px solid var(--accent-green);
+  margin-top: 0.5rem;
+}
+
+/* ═══════════════════════════════════════════════════
+   HARDWARE SPEC CARD
+   ═══════════════════════════════════════════════════ */
+.spec-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+
+.spec-item {
+  text-align: center;
+  padding: 1.25rem;
+}
+
+.spec-icon {
+  font-size: 1.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.spec-value {
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.spec-label {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+/* ═══════════════════════════════════════════════════
+   DATA SAMPLE CARDS
+   ═══════════════════════════════════════════════════ */
+.data-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.25rem 1.5rem;
+  margin-bottom: 1rem;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  line-height: 1.6;
+  color: #c0caf5;
+}
+
+.data-field { color: var(--gold); font-weight: 600; }
+.data-value { color: #9ece6a; }
+.data-sep { color: #565f89; }
+
+/* ═══════════════════════════════════════════════════
+   INSIGHTS LIST (Takeaways)
+   ═══════════════════════════════════════════════════ */
+.insight-list {
+  list-style: none;
+  margin: 2rem 0;
+}
+
+.insight-list li {
+  position: relative;
+  padding: 1.25rem 1.5rem 1.25rem 3.5rem;
+  margin-bottom: 1rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--text-secondary);
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+.insight-list li::before {
+  content: attr(data-num);
+  position: absolute;
+  left: 1.25rem;
+  top: 1.25rem;
+  font-weight: 800;
+  color: var(--gold);
+  font-size: 1.1rem;
+}
+
+/* ═══════════════════════════════════════════════════
+   DIAGRAM (Transformer Architecture — CSS)
+   ═══════════════════════════════════════════════════ */
+.arch-diagram {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  margin: 2.5rem auto;
+  flex-wrap: wrap;
+  max-width: 800px;
+}
+
+.arch-block {
+  padding: 1rem 1.5rem;
+  border-radius: 12px;
+  text-align: center;
+  font-size: 0.85rem;
+  font-weight: 600;
+  min-width: 110px;
+  position: relative;
+}
+
+.arch-arrow {
+  color: var(--text-muted);
+  font-size: 1.5rem;
+  padding: 0 0.25rem;
+}
+
+.arch-input { background: rgba(59, 130, 246, 0.15); color: var(--accent-blue); border: 1px solid rgba(59, 130, 246, 0.3); }
+.arch-embed { background: rgba(168, 85, 247, 0.15); color: var(--accent-purple); border: 1px solid rgba(168, 85, 247, 0.3); }
+.arch-attn { background: rgba(245, 166, 35, 0.15); color: var(--gold); border: 1px solid rgba(245, 166, 35, 0.3); }
+.arch-mlp { background: rgba(34, 197, 94, 0.15); color: var(--accent-green); border: 1px solid rgba(34, 197, 94, 0.3); }
+.arch-output { background: rgba(239, 68, 68, 0.15); color: var(--accent-red); border: 1px solid rgba(239, 68, 68, 0.3); }
+
+.arch-sub {
+  display: block;
+  font-size: 0.65rem;
+  font-weight: 400;
+  opacity: 0.7;
+  margin-top: 0.25rem;
+}
+
+.arch-repeat {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  font-style: italic;
+  text-align: center;
+  margin-top: 0.75rem;
+}
+
+/* ═══════════════════════════════════════════════════
+   FOOTER
+   ═══════════════════════════════════════════════════ */
+footer {
+  text-align: center;
+  padding: 3rem 1.5rem;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  border-top: 1px solid var(--border);
+}
+
+footer a {
+  color: var(--gold);
+  text-decoration: none;
+}
+
+footer a:hover { text-decoration: underline; }
+
+/* ═══════════════════════════════════════════════════
+   NAV DOTS (floating)
+   ═══════════════════════════════════════════════════ */
+.nav-dots {
+  position: fixed;
+  right: 1.5rem;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  z-index: 100;
+}
+
+.nav-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  border: none;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  padding: 0;
+}
+
+.nav-dot:hover, .nav-dot.active {
+  background: var(--gold);
+  transform: scale(1.3);
+}
+
+/* ═══════════════════════════════════════════════════
+   RESPONSIVE
+   ═══════════════════════════════════════════════════ */
+@media (max-width: 768px) {
+  section { padding: 4rem 1.25rem; }
+  .evolution-grid { grid-template-columns: 1fr; }
+  .arch-diagram { gap: 0.5rem; }
+  .arch-arrow { display: none; }
+  .arch-diagram { flex-direction: column; }
+  .nav-dots { display: none; }
+  .card { padding: 1.5rem; }
+  .stat-value { font-size: 2rem; }
+}
+
+@media (max-width: 480px) {
+  .card-grid { grid-template-columns: 1fr; }
+  .spec-grid { grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════
+     NAVIGATION DOTS
+     ═══════════════════════════════════════════════════ -->
+<nav class="nav-dots" aria-label="Section navigation">
+  <button class="nav-dot active" onclick="document.getElementById('hero').scrollIntoView({behavior:'smooth'})" title="Hero"></button>
+  <button class="nav-dot" onclick="document.getElementById('spark').scrollIntoView({behavior:'smooth'})" title="The Spark"></button>
+  <button class="nav-dot" onclick="document.getElementById('blueprint').scrollIntoView({behavior:'smooth'})" title="The Blueprint"></button>
+  <button class="nav-dot" onclick="document.getElementById('ingredients').scrollIntoView({behavior:'smooth'})" title="The Ingredients"></button>
+  <button class="nav-dot" onclick="document.getElementById('kitchen').scrollIntoView({behavior:'smooth'})" title="The Kitchen"></button>
+  <button class="nav-dot" onclick="document.getElementById('taste').scrollIntoView({behavior:'smooth'})" title="The Taste Test"></button>
+  <button class="nav-dot" onclick="document.getElementById('receipt').scrollIntoView({behavior:'smooth'})" title="The Receipt"></button>
+  <button class="nav-dot" onclick="document.getElementById('wonder').scrollIntoView({behavior:'smooth'})" title="The Wonder"></button>
+</nav>
+
+<!-- ═══════════════════════════════════════════════════
+     1. HERO — "The Time of Wonder"
+     ═══════════════════════════════════════════════════ -->
+<section id="hero" class="hero">
+  <div class="container">
+    <h1><span class="gold-text">Bollywood GPT</span></h1>
+    <p class="hero-subtitle">
+      A DBA student. A $0 cloud server. 400 lines of Python.<br>
+      One question: <em>Can I build my own GPT?</em>
+    </p>
+    <div class="card-grid" style="max-width: 500px; margin: 0 auto;">
+      <div class="card stat-card">
+        <div class="stat-value">0.21M</div>
+        <div class="stat-label">Parameters</div>
+      </div>
+      <div class="card stat-card">
+        <div class="stat-value">$0</div>
+        <div class="stat-label">Total Cost</div>
+      </div>
+    </div>
+    <p class="hero-hook">
+      "We are living in the time of wonder and abundance for learning."
+    </p>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════
+     2. THE SPARK — Why Build a GPT?
+     ═══════════════════════════════════════════════════ -->
+<section id="spark">
+  <div class="container">
+    <span class="section-label">Chapter 1</span>
+    <h2>The Spark</h2>
+    <p class="lead">
+      It started with a YouTube video.
+    </p>
+    <p>
+      Andrej Karpathy — former Director of AI at Tesla, founding member of OpenAI — published
+      his entire GPT training code on GitHub. Not a simplified toy. The <em>actual architecture</em>
+      behind ChatGPT, distilled into ~400 lines of Python.
+    </p>
+    <p>
+      For a DBA student learning machine learning, this was like finding
+      the blueprints to a skyscraper and realizing: <span class="highlight">the laws of physics
+      are the same whether you build a skyscraper or a dollhouse.</span>
+    </p>
+
+    <blockquote>
+      "I could barely spell 'transformer' six months ago. Now I wanted to build one."
+    </blockquote>
+
+    <div class="card-grid">
+      <div class="card stat-card">
+        <div class="stat-value">~400</div>
+        <div class="stat-label">Lines of Python</div>
+      </div>
+      <div class="card stat-card">
+        <div class="stat-value">62</div>
+        <div class="stat-label">Minutes to Train</div>
+      </div>
+      <div class="card stat-card">
+        <div class="stat-value">$0</div>
+        <div class="stat-label">Cloud Compute Cost</div>
+      </div>
+    </div>
+
+    <p>
+      The question wasn't <em>if</em> it could be done. It was: what happens when you feed it
+      Bollywood movie data and let it dream?
+    </p>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════
+     3. THE BLUEPRINT — Transformer Architecture
+     ═══════════════════════════════════════════════════ -->
+<section id="blueprint">
+  <div class="container">
+    <span class="section-label">Chapter 2</span>
+    <h2>The Blueprint</h2>
+    <p class="lead">
+      Same architecture as GPT-4. One millionth the size.
+    </p>
+    <p>
+      Every GPT — from our tiny Bollywood model to the one powering ChatGPT — follows
+      the same blueprint. The <span class="highlight">Transformer</span>, invented in 2017,
+      is one of those rare ideas that scales from a toy to a colossus without changing its fundamental design.
+    </p>
+
+    <!-- Architecture Diagram -->
+    <div class="arch-diagram">
+      <div class="arch-block arch-input">
+        Characters
+        <span class="arch-sub">93 unique</span>
+      </div>
+      <span class="arch-arrow">&rarr;</span>
+      <div class="arch-block arch-embed">
+        Embeddings
+        <span class="arch-sub">64 dimensions</span>
+      </div>
+      <span class="arch-arrow">&rarr;</span>
+      <div class="arch-block arch-attn">
+        Attention
+        <span class="arch-sub">4 heads</span>
+      </div>
+      <span class="arch-arrow">&rarr;</span>
+      <div class="arch-block arch-mlp">
+        Feed-Forward
+        <span class="arch-sub">256 hidden</span>
+      </div>
+      <span class="arch-arrow">&rarr;</span>
+      <div class="arch-block arch-output">
+        Next Char
+        <span class="arch-sub">93 options</span>
+      </div>
+    </div>
+    <p class="arch-repeat">&times; 4 transformer layers stacked</p>
+
+    <p>
+      The magic is in the <span class="highlight">attention mechanism</span>. Every character looks
+      at every previous character and asks: "How relevant are you to predicting what comes next?"
+    </p>
+
+    <!-- Comparison Table -->
+    <table class="compare-table">
+      <thead>
+        <tr>
+          <th>Model</th>
+          <th>Parameters</th>
+          <th>Layers</th>
+          <th>Context</th>
+          <th>Training</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>GPT-4</td>
+          <td>~1.8 Trillion</td>
+          <td>~120</td>
+          <td>128K tokens</td>
+          <td>~$100M</td>
+        </tr>
+        <tr>
+          <td>GPT-2</td>
+          <td>124 Million</td>
+          <td>12</td>
+          <td>1024 tokens</td>
+          <td>~$50K</td>
+        </tr>
+        <tr class="our-row">
+          <td>Bollywood GPT</td>
+          <td>214,208</td>
+          <td>4</td>
+          <td>128 chars</td>
+          <td>$0</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p>
+      Same blueprint as a mansion, but we built a dollhouse — and it still
+      learned to dream in Bollywood.
+    </p>
+
+    <!-- Code Snippet: Attention -->
+    <h3>The Heart: Self-Attention in 5 Lines</h3>
+    <div class="code-block" data-lang="python">
+<code><span class="code-comment"># The attention formula: Q @ K^T / sqrt(d_k), masked, softmaxed, @ V</span>
+<span class="code-keyword">att</span> = (q @ k.transpose(-2, -1)) * (1.0 / math.sqrt(head_size))
+<span class="code-keyword">att</span> = att.masked_fill(self.bias[:, :, :T, :T] == 0, <span class="code-function">float</span>(<span class="code-string">'-inf'</span>))
+<span class="code-keyword">att</span> = F.softmax(att, dim=-1)
+<span class="code-keyword">y</span>   = att @ v  <span class="code-comment"># weighted combination of values</span></code>
+    </div>
+    <p>
+      These 5 lines are the same computation running inside ChatGPT, Gemini, and Claude — just
+      repeated billions of times more at scale.
+    </p>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════
+     4. THE INGREDIENTS — Bollywood Data
+     ═══════════════════════════════════════════════════ -->
+<section id="ingredients">
+  <div class="container">
+    <span class="section-label">Chapter 3</span>
+    <h2>The Ingredients</h2>
+    <p class="lead">
+      2,910 movies. 3,708 actors. One rich, colorful dataset.
+    </p>
+    <p>
+      Why Bollywood? Because the data is <em>fun</em>. Because the names are rich and diverse.
+      Because training a GPT on something you love makes the learning personal.
+      And because two complete datasets were available on GitHub, for free.
+    </p>
+
+    <div class="card-grid">
+      <div class="card stat-card">
+        <div class="stat-value">2,910</div>
+        <div class="stat-label">Unique Movies</div>
+      </div>
+      <div class="card stat-card">
+        <div class="stat-value">3,708</div>
+        <div class="stat-label">Unique Actors</div>
+      </div>
+      <div class="card stat-card">
+        <div class="stat-value">93</div>
+        <div class="stat-label">Unique Characters</div>
+      </div>
+      <div class="card stat-card">
+        <div class="stat-value">444K</div>
+        <div class="stat-label">Chars in Corpus</div>
+      </div>
+    </div>
+
+    <h3>What the Training Data Looks Like</h3>
+    <div class="data-card">
+      <span class="data-field">Movie:</span> <span class="data-value">Lagaan: Once Upon a Time in India</span> <span class="data-sep">|</span>
+      <span class="data-field">Year:</span> <span class="data-value">2001</span> <span class="data-sep">|</span>
+      <span class="data-field">Genre:</span> <span class="data-value">Adventure Drama Musical</span> <span class="data-sep">|</span>
+      <span class="data-field">Cast:</span> <span class="data-value">Aamir Khan, Gracy Singh, Rachel Shelley</span> <span class="data-sep">|</span>
+      <span class="data-field">Director:</span> <span class="data-value">Ashutosh Gowariker</span>
+    </div>
+    <div class="data-card">
+      <span class="data-field">Movie:</span> <span class="data-value">One 2 Ka 4</span> <span class="data-sep">|</span>
+      <span class="data-field">Year:</span> <span class="data-value">2001</span> <span class="data-sep">|</span>
+      <span class="data-field">Genre:</span> <span class="data-value">Action Comedy Drama</span> <span class="data-sep">|</span>
+      <span class="data-field">Cast:</span> <span class="data-value">Shah Rukh Khan, Juhi Chawla, Jackie Shroff</span> <span class="data-sep">|</span>
+      <span class="data-field">Director:</span> <span class="data-value">Shashilal K. Nair</span>
+    </div>
+
+    <p>
+      Each movie entry follows a consistent format:
+      Movie &rarr; Year &rarr; Genre &rarr; Cast &rarr; Director, separated by pipes.
+      This structure is critical — the model needs to learn <em>patterns</em>, and consistent
+      formatting gives it patterns to find.
+    </p>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════
+     5. THE KITCHEN — Training on $0 Hardware
+     ═══════════════════════════════════════════════════ -->
+<section id="kitchen">
+  <div class="container">
+    <span class="section-label">Chapter 4</span>
+    <h2>The Kitchen</h2>
+    <p class="lead">
+      No GPU. No cloud credits. Just two CPU cores and stubbornness.
+    </p>
+
+    <!-- Hardware Specs -->
+    <div class="card" style="margin-bottom: 2rem;">
+      <h3>Our "Supercomputer"</h3>
+      <div class="spec-grid">
+        <div class="spec-item">
+          <div class="spec-value">2</div>
+          <div class="spec-label">CPU Cores</div>
+        </div>
+        <div class="spec-item">
+          <div class="spec-value">7.3 GB</div>
+          <div class="spec-label">RAM</div>
+        </div>
+        <div class="spec-item">
+          <div class="spec-value">0</div>
+          <div class="spec-label">GPUs</div>
+        </div>
+        <div class="spec-item">
+          <div class="spec-value">Free</div>
+          <div class="spec-label">OCI Tier</div>
+        </div>
+      </div>
+      <p style="text-align:center; color: var(--text-muted); font-size: 0.85rem; margin-top: 0.5rem; margin-bottom: 0;">
+        AMD EPYC 7551 &bull; Oracle Cloud Free Tier &bull; Oracle Linux 9
+      </p>
+    </div>
+
+    <p>
+      The first training attempt was a disaster. Here's how engineering decisions
+      turned an impossible 15-hour training run into a 62-minute success:
+    </p>
+
+    <!-- Decision Timeline -->
+    <div class="timeline">
+      <div class="timeline-item">
+        <div class="timeline-title">Attempt 1: The 18-Second Step</div>
+        <div class="timeline-desc">
+          838K parameters, block_size=256, batch_size=64.
+          Each step took <strong>18.6 seconds</strong>. At 3,000 steps, that's 15.5 hours.
+          We needed a rethink.
+        </div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-title">Discovery: PyTorch was using 1 thread</div>
+        <div class="timeline-desc">
+          <code>torch.get_num_threads()</code> returned 1. On a 2-core machine!
+          Fix: <code>OMP_NUM_THREADS=2</code>. Immediate 3x speedup.
+        </div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-title">Insight: Attention is O(T&sup2;)</div>
+        <div class="timeline-desc">
+          block_size=256 means a 256&times;256 attention matrix (65,536 entries per head).
+          Halving to 128 means 128&times;128 = 16,384 entries &mdash; <strong>4x less compute</strong>.
+          Same trade-off real GPT engineers face: longer context = better understanding
+          but quadratically more compute.
+        </div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-title">The Final Model: 214K params, 740ms/step</div>
+        <div class="timeline-desc">
+          Halved block_size (256&rarr;128) and embedding dim (128&rarr;64).
+          Increased learning rate (3e-4&rarr;5e-4) to compensate.
+          Result: <strong>62 minutes</strong> for 5,000 steps. Done.
+        </div>
+      </div>
+    </div>
+
+    <!-- Training Loss Chart -->
+    <div class="chart-container">
+      <div class="chart-title">Training Loss &mdash; From Chaos to Bollywood</div>
+      <div class="bar-chart">
+        <div class="bar" style="height: 95%; background: linear-gradient(to top, var(--accent-red), #f97316);">
+          <div class="bar-value">4.52</div>
+          <div class="bar-label">Step 1</div>
+        </div>
+        <div class="bar" style="height: 60%; background: linear-gradient(to top, #f97316, var(--gold));">
+          <div class="bar-value">2.92</div>
+          <div class="bar-label">100</div>
+        </div>
+        <div class="bar" style="height: 35%; background: linear-gradient(to top, var(--gold), #eab308);">
+          <div class="bar-value">1.67</div>
+          <div class="bar-label">500</div>
+        </div>
+        <div class="bar" style="height: 28%; background: linear-gradient(to top, #eab308, var(--accent-green));">
+          <div class="bar-value">1.34</div>
+          <div class="bar-label">1K</div>
+        </div>
+        <div class="bar" style="height: 25%; background: linear-gradient(to top, var(--accent-green), #10b981);">
+          <div class="bar-value">1.23</div>
+          <div class="bar-label">2K</div>
+        </div>
+        <div class="bar" style="height: 23%; background: linear-gradient(to top, #10b981, #059669);">
+          <div class="bar-value">1.13</div>
+          <div class="bar-label">3K</div>
+        </div>
+        <div class="bar" style="height: 21%; background: linear-gradient(to top, #059669, #047857);">
+          <div class="bar-value">1.05</div>
+          <div class="bar-label">4K</div>
+        </div>
+        <div class="bar" style="height: 20%; background: linear-gradient(to top, #047857, #065f46);">
+          <div class="bar-value">1.03</div>
+          <div class="bar-label">5K</div>
+        </div>
+      </div>
+    </div>
+
+    <p>
+      Loss dropped from 4.52 (pure randomness) to 1.03 (structured Bollywood output).
+      The steepest learning happened in the first 500 steps — the model learned the <em>format</em> first,
+      then gradually refined the <em>content</em>.
+    </p>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════
+     6. THE TASTE TEST — What Our GPT Creates
+     ═══════════════════════════════════════════════════ -->
+<section id="taste">
+  <div class="container">
+    <span class="section-label">Chapter 5</span>
+    <h2>The Taste Test</h2>
+    <p class="lead">
+      Watch the model evolve from gibberish to Bollywood magic.
+    </p>
+
+    <h3>Evolution: How the Model Learns</h3>
+    <div class="evolution-grid">
+      <div class="evo-card">
+        <div class="evo-step" style="color: var(--accent-red);">Step 500</div>
+        <div class="evo-quality">Structure learned, content garbled</div>
+        <div class="evo-sample">Movie: Drocho | Year: 200 | Genre: Romama Criponce | Cast: Jani, Apa Mani, Shanvag Kubhinan | Director: Dep Ponappha</div>
+      </div>
+      <div class="evo-card">
+        <div class="evo-step" style="color: #f97316;">Step 1000</div>
+        <div class="evo-quality">Realistic years and genres emerge</div>
+        <div class="evo-sample">Movie: Sodrosh Shaderk | Year: 2023 | Genre: Comedy Crime Drama | Cast: Khan Deva Tashma, Anduti Pim Kant | Director: Abash Jooyar</div>
+      </div>
+      <div class="evo-card">
+        <div class="evo-step" style="color: var(--gold);">Step 2000</div>
+        <div class="evo-quality">Names becoming believable</div>
+        <div class="evo-sample">Movie: Bella | Year: 2013 | Genre: Comedy Drama | Cast: Sushi Khan, Ulshaya Kher, Hiraga Kumar, Faraza Rao | Director: Kiriesh Dhawa</div>
+      </div>
+      <div class="evo-card">
+        <div class="evo-step" style="color: var(--accent-green);">Step 5000</div>
+        <div class="evo-quality">Bollywood magic achieved</div>
+        <div class="evo-sample">Movie: Ayshay | Year: 2014 | Genre: Action Drama Thriller | Cast: Rmshan Khirana, Parm Kapoor, Vivek Kabir, Sunny Dutt | Director: Namish Tiwa</div>
+      </div>
+    </div>
+
+    <p>
+      The pattern is universal: <em>format first, then structure, then details, then coherence.</em>
+      This is how <strong>all</strong> language models learn — ours just shows it in fast-forward.
+    </p>
+
+    <!-- Chatbot Demo -->
+    <h3>Live Chatbot Conversations</h3>
+    <p>
+      These are real outputs from our trained model. We typed a prompt, and the model
+      completed it character by character, dreaming up Bollywood movies that never existed.
+    </p>
+
+    <div class="chat-window">
+      <div class="chat-header">
+        <div class="chat-dot"></div>
+        <span class="chat-header-text">Bollywood GPT &mdash; 0.21M parameters</span>
+      </div>
+      <div class="chat-body">
+        <div class="chat-message">
+          <div class="chat-prompt">Movie: Dil</div>
+          <div class="chat-response">Movie: Dilith Gul | Year: 202 | Genre: Comedy Drama | Cast: Amitabh Bachchan, Sharman Shety, Sahif Santhi, Simita Khan, Kanona Kapoor | Director: Sonaj Sithu</div>
+        </div>
+        <div class="chat-message">
+          <div class="chat-prompt">Cast: Shah Rukh Khan,</div>
+          <div class="chat-response">Cast: Shah Rukh Khan, Karishna Azmi, Abaas Bershal | Director: Shahiv Kapoor</div>
+        </div>
+        <div class="chat-message">
+          <div class="chat-prompt">Genre: Romance</div>
+          <div class="chat-response">Genre: Romance | Cast: Sunny Deol, Kapri Sanna, Anul Kumar, Anupam Kher, Kajol Deptakar | Director: Ashok Jai</div>
+        </div>
+        <div class="chat-message">
+          <div class="chat-prompt">Movie: Love</div>
+          <div class="chat-response">Movie: Love Ver | Year: 2008 | Genre: Drama | Cast: Sarmish Kapoor, Neeran Khan, Katarish Ali | Director: Sanjay Patha</div>
+        </div>
+        <div class="chat-message">
+          <div class="chat-prompt">Cast: Aamir</div>
+          <div class="chat-response">Cast: Aamir Khan, Akshay Jaff, Nitish Kaulkar | Director: Naith Bahari</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top: 1.5rem; border-left: 3px solid var(--gold);">
+      <h3 style="margin-bottom: 0.5rem;">What the Model Actually Learned</h3>
+      <p style="margin-bottom: 0.5rem;">
+        <strong style="color: var(--accent-green);">Learned:</strong> Character patterns of Indian names
+        (Khan, Kapoor, Kumar, Sharma, Singh), genre vocabulary, the pipe-separated format,
+        realistic year ranges (1970s&ndash;2020s), comma-separated cast lists.
+      </p>
+      <p style="margin-bottom: 0.5rem;">
+        <strong style="color: var(--gold);">Partially learned:</strong> Some real actor names appear
+        (Amitabh Bachchan, Aamir Khan, Anupam Kher) because they occur frequently in training data.
+      </p>
+      <p style="margin-bottom: 0;">
+        <strong style="color: var(--accent-red);">Didn't learn:</strong> Actual movie facts. It generates
+        plausible <em>fiction</em> — invented movies with invented casts.
+        It's a statistical pattern generator, not a knowledge base.
+        <span class="highlight">This is exactly how ChatGPT works too — just at 1,000,000x scale.</span>
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════
+     7. THE RECEIPT — Total Cost: $0
+     ═══════════════════════════════════════════════════ -->
+<section id="receipt">
+  <div class="container">
+    <span class="section-label">Chapter 6</span>
+    <h2>The Receipt</h2>
+    <p class="lead">
+      Everything used to build this — free.
+    </p>
+
+    <div class="card" style="max-width: 600px; margin: 0 auto;">
+      <div class="cost-row">
+        <span class="cost-item">Python 3.12</span>
+        <span class="cost-price">$0</span>
+      </div>
+      <div class="cost-row">
+        <span class="cost-item">PyTorch (ML Framework)</span>
+        <span class="cost-price">$0</span>
+      </div>
+      <div class="cost-row">
+        <span class="cost-item">Oracle Cloud VM (2 CPU, 7GB RAM)</span>
+        <span class="cost-price">$0</span>
+      </div>
+      <div class="cost-row">
+        <span class="cost-item">Karpathy's nanoGPT code</span>
+        <span class="cost-price">$0</span>
+      </div>
+      <div class="cost-row">
+        <span class="cost-item">Bollywood movie datasets</span>
+        <span class="cost-price">$0</span>
+      </div>
+      <div class="cost-row">
+        <span class="cost-item">62 minutes of CPU time</span>
+        <span class="cost-price">$0</span>
+      </div>
+      <div class="cost-total">Total: $0.00</div>
+    </div>
+
+    <div class="card-grid" style="margin-top: 2.5rem;">
+      <div class="card" style="text-align: center;">
+        <div style="font-size: 2.5rem; font-weight: 900; color: var(--accent-red); margin-bottom: 0.5rem;">~$100M</div>
+        <div style="color: var(--text-secondary); font-size: 0.95rem;">Estimated cost to train GPT-4</div>
+      </div>
+      <div class="card" style="text-align: center;">
+        <div style="font-size: 2.5rem; font-weight: 900; color: var(--accent-green); margin-bottom: 0.5rem;">$0</div>
+        <div style="color: var(--text-secondary); font-size: 0.95rem;">Cost to train our Bollywood GPT</div>
+      </div>
+    </div>
+
+    <blockquote style="margin-top: 2.5rem;">
+      What used to require a PhD team and millions of dollars in compute now runs on a
+      free VM in about an hour. The tools are open. The knowledge is free.
+      The only cost is curiosity.
+    </blockquote>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════
+     8. THE WONDER — Takeaways
+     ═══════════════════════════════════════════════════ -->
+<section id="wonder">
+  <div class="container">
+    <span class="section-label">Chapter 7</span>
+    <h2>The Wonder</h2>
+    <p class="lead">
+      What a DBA student learned by building a GPT from scratch.
+    </p>
+
+    <ol class="insight-list">
+      <li data-num="1">
+        <strong>The architecture is surprisingly simple.</strong>
+        A GPT is embeddings + attention + feed-forward, stacked and repeated.
+        The magic isn't in any one component — it's in the <em>scale</em> and the <em>data</em>.
+      </li>
+      <li data-num="2">
+        <strong>Models learn format before content.</strong>
+        By step 500, our model could write pipe-separated movie entries with the right fields.
+        The names were gibberish, but the structure was perfect. Pattern first, substance later.
+      </li>
+      <li data-num="3">
+        <strong>Resource constraints force clarity.</strong>
+        With only 2 CPU cores and no GPU, every architectural choice mattered.
+        We learned more about attention complexity from hitting a wall than from reading a textbook.
+      </li>
+      <li data-num="4">
+        <strong>AI doesn't "know" things — it recognizes patterns.</strong>
+        Our model doesn't know that Shah Rukh Khan is a real person. It knows that
+        "Shah Rukh Khan" is a pattern of characters that frequently appears after "Cast:".
+        Understanding this distinction is the key to understanding all of AI.
+      </li>
+      <li data-num="5">
+        <strong>The barrier to entry has collapsed.</strong>
+        Five years ago, training any language model required a university lab.
+        Today, a student with a free cloud account can do it in an hour.
+        We are living in an unprecedented time of abundance for learning.
+      </li>
+    </ol>
+
+    <div class="card" style="margin-top: 2.5rem; text-align: center; border: 1px solid var(--gold-dim);">
+      <h3 style="margin-bottom: 1rem;">For Business Leaders</h3>
+      <p style="max-width: 55ch; margin: 0 auto 1.5rem; text-align: center;">
+        AI is not magic. It is pattern recognition at scale.
+        Understanding how a tiny GPT works gives you the intuition to evaluate
+        AI products, spot hype, and make informed decisions about where AI
+        fits in your organization.
+      </p>
+      <p style="color: var(--gold); font-weight: 600; font-size: 1.15rem; margin-bottom: 0; text-align: center;">
+        "The best time to learn AI was yesterday.<br>The second best time is now."
+      </p>
+    </div>
+
+    <div class="card" style="margin-top: 2rem;">
+      <h3>Want to Try It Yourself?</h3>
+      <p style="margin-bottom: 0.75rem;">Everything you need is open source and free:</p>
+      <ul style="list-style: none; padding: 0;">
+        <li style="padding: 0.5rem 0; border-bottom: 1px solid var(--border);">
+          <a href="https://github.com/karpathy/nanoGPT" style="color: var(--accent-blue); text-decoration: none; font-weight: 600;">karpathy/nanoGPT</a>
+          <span style="color: var(--text-muted);"> — The GPT training code (~600 lines)</span>
+        </li>
+        <li style="padding: 0.5rem 0; border-bottom: 1px solid var(--border);">
+          <a href="https://github.com/karpathy/makemore" style="color: var(--accent-blue); text-decoration: none; font-weight: 600;">karpathy/makemore</a>
+          <span style="color: var(--text-muted);"> — Character-level model (~400 lines)</span>
+        </li>
+        <li style="padding: 0.5rem 0; border-bottom: 1px solid var(--border);">
+          <a href="https://github.com/karpathy/build-nanogpt" style="color: var(--accent-blue); text-decoration: none; font-weight: 600;">karpathy/build-nanogpt</a>
+          <span style="color: var(--text-muted);"> — Step-by-step GPT build tutorial</span>
+        </li>
+        <li style="padding: 0.5rem 0;">
+          <a href="https://www.oracle.com/cloud/free/" style="color: var(--accent-blue); text-decoration: none; font-weight: 600;">Oracle Cloud Free Tier</a>
+          <span style="color: var(--text-muted);"> — Always-free VM (2 CPU, 7GB RAM)</span>
+        </li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════
+     FOOTER
+     ═══════════════════════════════════════════════════ -->
+<footer>
+  <p>
+    Built with curiosity, Python, and $0 of cloud compute.<br>
+    Architecture inspired by <a href="https://github.com/karpathy/nanoGPT">Andrej Karpathy's nanoGPT</a>.
+  </p>
+  <p style="margin-top: 1rem; font-size: 0.75rem;">
+    &copy; 2025 &bull; A DBA Student's AI Learning Journey
+  </p>
+</footer>
+
+<!-- ═══════════════════════════════════════════════════
+     MINIMAL JS: Nav dot highlighting on scroll
+     ═══════════════════════════════════════════════════ -->
+<script>
+(function() {
+  const sections = document.querySelectorAll('section');
+  const dots = document.querySelectorAll('.nav-dot');
+  const observer = new IntersectionObserver(function(entries) {
+    entries.forEach(function(entry) {
+      if (entry.isIntersecting) {
+        const idx = Array.from(sections).indexOf(entry.target);
+        dots.forEach(function(d, i) {
+          d.classList.toggle('active', i === idx);
+        });
+      }
+    });
+  }, { threshold: 0.4 });
+  sections.forEach(function(s) { observer.observe(s); });
+})();
+</script>
+
+</body>
+</html>

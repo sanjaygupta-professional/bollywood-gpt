@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Model files (too large for GitHub, share separately)
+models/*.pt
+models/makemore-bollywood/
+
+# Data files
+data/
+
+# Preview images
+*.png
+
+# OS
+.DS_Store
